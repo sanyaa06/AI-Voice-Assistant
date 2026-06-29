@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AI Assistant</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    max-width:900px;
+    margin:40px auto;
+    padding:20px;
+}
+
+textarea{
+    width:100%;
+    height:90px;
+    padding:10px;
+    font-size:16px;
+}
+
+button{
+    padding:10px 18px;
+    margin-top:10px;
+    margin-right:10px;
+    cursor:pointer;
+}
+
+.response{
+    margin-top:20px;
+    padding:15px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    white-space:pre-wrap;
+}
+</style>
+
+</head>
+
+<body>
+
+<h2>🤖 AI Assistant</h2>
+
+<textarea
+id="question"
+placeholder="Ask me anything...
+Examples:
+• Latest AI news
+• What does my uploaded PDF say about leave policy?
+• Compare my uploaded policy with the latest regulations">
+</textarea>
+
+<br>
+
+<button onclick="askAssistant()">Send</button>
+
+<p id="status">Idle</p>
+
+<div id="answer" class="response"></div>
+
+<hr>
+
+<h3>📄 Upload Knowledge Base PDF</h3>
+
+<input
+type="file"
+id="pdfFile"
+accept=".pdf">
+
+<button onclick="uploadPDF()">
+Upload PDF
+</button>
+
+<p id="uploadStatus">Upload: Idle</p>
+
+<script>
+
+const assistantWebhook ="https://sansaidwhattt.app.n8n.cloud/webhook/voice-agent";
+
+const uploadWebhook ="https://sansaidwhattt.app.n8n.cloud/webhook/upload-kb";
+
+function speak(text){
+
+    window.speechSynthesis.cancel();
+
+    const msg=new SpeechSynthesisUtterance(String(text));
+
+    msg.lang="en-US";
+    msg.rate=1;
+    msg.pitch=1;
+    msg.volume=1;
+
+    window.speechSynthesis.speak(msg);
+}
+
+function askAssistant() {
+  const question = document.getElementById("question").value.trim();
+  if (!question) return;
+
+  document.getElementById("status").innerText = "Thinking...";
+
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", assistantWebhook, true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+
+  xhr.onload = function () {
+    const raw = xhr.responseText;
+    console.log("Assistant raw:", raw);
+
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = { answer: raw };
+    }
+
+    const answer =
+      data.answer ||
+      data.output?.[0]?.content?.[0]?.text ||
+      data.content?.parts?.[0]?.text ||
+      data.text ||
+      "No answer returned";
+
+    document.getElementById("status").innerText = "Done";
+    document.getElementById("answer").innerText = answer;
+    speak(answer);
+  };
+
+  xhr.onerror = function () {
+    document.getElementById("status").innerText =
+      "Request failed. Check webhook URL.";
+  };
+
+  xhr.send(JSON.stringify({ question }));
+}
+
+document.getElementById("status").innerText="Thinking...";
+  
+
+document
+.getElementById("question")
+.addEventListener("keydown",function(e){
+
+    if(e.key==="Enter" && !e.shiftKey){
+
+        e.preventDefault();
+
+        askAssistant();
+    }
+
+});
+
+async function uploadPDF() {
+
+    const fileInput = document.getElementById("pdfFile");
+    const file = fileInput.files[0];
+
+    if (!file) {
+        document.getElementById("uploadStatus").innerText =
+            "Please choose a PDF first.";
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+
+        const res = await fetch(uploadWebhook, {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+
+        document.getElementById("uploadStatus").innerText =
+            data.message ||
+            data.status ||
+            "Knowledge base updated.";
+
+    } catch (err) {
+
+        console.error(err);
+
+        document.getElementById("uploadStatus").innerText =
+            err.message;
+    }
+}
+
+</script>
+
+</body>
+</html>

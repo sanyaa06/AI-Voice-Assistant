@@ -1,0 +1,25 @@
+ # macOS
+.DS_Store
+
+# Environment files
+.env
+.env.*
+
+# Node modules (if you later add Node.js)
+node_modules/
+
+# Logs
+*.log
+
+# VS Code
+.vscode/
+
+# JetBrains IDEs
+.idea/
+
+# Temporary files
+*.tmp
+*.temp
+
+# OS files
+Thumbs.db
